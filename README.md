@@ -1,57 +1,42 @@
-# 3ª Geração Terraplenagem — interface mobile
+# 3ª Geração Terraplenagem
 
-## O que mudou nesta versão
-- Interface redesenhada para celular, inspirada na referência enviada: fundo escuro texturizado, azul, detalhes laranja e navegação inferior.
-- Início com cartões de acesso rápido.
-- Removida a agenda em calendário.
-- Clientes aparecem em cartões, como um catálogo/cardápio, com status editável.
-- O nome do cliente aparece primeiro; o botão “Editar cliente” fica logo abaixo do nome.
-- Removido o campo de e-mail do cadastro do cliente.
-- Ficha individual do cliente com máquinas, operador, horas e histórico de serviços.
-- Máquinas padrão: CASE, Hyundai, Sany e Caterpillar.
-- Lançamento de horas com cálculo pelo horímetro inicial/final.
-- Alertas de óleo e registro de troca. O intervalo inicial de 15.000 horas é apenas exemplo e deve ser ajustado conforme a orientação técnica de cada equipamento.
-- Exportação de backup em JSON.
+Sistema web mobile-first para organizar clientes, agendamentos, serviços, máquinas, horas trabalhadas, pagamentos, manutenção e estoque.
 
-## Como abrir
-1. Extraia o ZIP.
-2. Abra `index.html` no navegador ou use Live Server no Visual Studio Code.
-3. O sistema salva os dados no armazenamento local do navegador.
+## Estrutura dos arquivos
 
-## Importante
-Este é um protótipo front-end. Dados não são sincronizados entre celulares/computadores. Os perfis e permissões reais ainda precisam de Firebase Authentication, Cloud Firestore e regras de segurança. Não use o protótipo local como sistema multiusuário de produção.
+| Arquivo | Para que serve | Quando abrir |
+|---|---|---|
+| `index.html` | Estrutura das telas, textos, campos e janelas | Para mudar conteúdo, criar/retirar campos ou reorganizar telas |
+| `style.css` | Cores, fontes, tamanhos, cartões, botões e adaptação para celular | Para mudar aparência, espaçamento ou responsividade |
+| `app.js` | Cadastros, cálculos, pagamentos, estoque, navegação e salvamento | Para mudar o funcionamento do sistema |
+| `assets/` | Imagens usadas no site | Para trocar a imagem/logo da empresa |
+| `MAPA_DO_CODIGO.md` | Guia rápido com a localização de cada funcionalidade | Para descobrir onde mexer antes de editar |
 
-## Arquivos
-- `index.html`: estrutura e navegação.
-- `style.css`: cores e layout responsivo.
-- `app.js`: cadastros, status, horas e alertas.
-- `assets/terraplenagem-3a-geracao.jpeg`: imagem da identidade visual fornecida.
+## Como abrir e editar
 
-## Melhorias desta revisão
-- Ajustes responsivos para evitar a tela esticada e a rolagem horizontal em celulares.
-- Formulários adaptados a telas pequenas, com campos em uma coluna e controles maiores para toque.
-- Ao registrar horas, agora é obrigatório vincular o lançamento a um cliente, além de informar máquina, data, operador e horímetro inicial/final.
-- A ficha do cliente mostra as horas lançadas diretamente para ele e tem um botão para adicionar novos lançamentos.
-- A lista geral de horas identifica o cliente de cada lançamento.
+1. Extraia o ZIP para uma pasta.
+2. No Visual Studio Code, escolha **Arquivo → Abrir Pasta** e selecione `escava_pro`.
+3. No lado esquerdo, abra o arquivo que deseja editar.
+4. Para visualizar o site, clique com o botão direito em `index.html` e escolha **Open with Live Server** (com a extensão Live Server instalada).
 
+## Como os dados são guardados
 
-## Melhorias no registro de serviços
-- Registro com data inicial e final, cada uma acompanhada pelo horímetro correspondente.
-- Horas trabalhadas calculadas pelo horímetro final menos o inicial.
-- Valor da hora definido pelo responsável; o total é calculado automaticamente.
-- Forma de pagamento à vista ou parcelada em até 12 vezes.
-- Controle manual de parcelas pagas na ficha do cliente, incluindo a data do pagamento.
-- Máquina Caterpillar removida da lista padrão.
+Esta versão utiliza `localStorage` do navegador. Os dados ficam no aparelho e navegador usados; não existe sincronização automática entre celulares ou computadores. Para uso compartilhado, será necessário conectar Firebase Authentication e Cloud Firestore e configurar regras de segurança.
 
-Observação: esta versão ainda salva dados no navegador deste aparelho. Para sincronizar dados entre aparelhos, é necessário integrar Firebase.
+## Regras importantes desta versão
 
-## Publicar para abrir pelo celular (importante)
-O ZIP é o código-fonte, não é um endereço de site. Para abrir pelo celular com um link, publique a pasta `escava_pro` em um serviço de hospedagem estática, como Netlify Drop ou GitHub Pages. Depois de publicar, abra o link gerado no navegador do celular. Não basta enviar o arquivo ZIP pelo WhatsApp.
+- Ao cadastrar um cliente novo, o sistema também cria um registro inicial com status **Agendado**. O dono pode completar máquina, operador, horímetro e valores depois, editando o serviço.
+- O cadastro inicial do agendamento usa a data atual e começa com horas e valores zerados.
+- O intervalo inicial de lembrete de óleo das máquinas está configurado em **250 horas**.
+- O estoque da Hyundai mantém os sete filtros originais. A Sany tem sete itens próprios (o refil de diesel usa duas unidades por troca). Selecione a máquina na aba Estoque. Os saldos comuns antigos permanecem na Hyundai para não duplicar inventário; os dois filtros de cabine da versão anterior são transferidos à Sany. Confira os saldos físicos da Sany antes de usar.
+- Na aba de pagamentos, é possível registrar recebimentos parciais. O saldo da parcela diminui conforme o valor recebido; a parcela só fica paga quando o saldo chega a zero.
+- Parcelas vencidas e não quitadas são identificadas quando o site é aberto/atualizado. Não há notificações push ou mensagens automáticas fora do navegador.
 
-### Opção simples com computador
-1. Extraia o ZIP.
-2. Abra o site Netlify Drop no navegador do computador: https://app.netlify.com/drop
-3. Arraste a pasta `escava_pro` extraída para a página (se não aceitar a pasta, compacte o conteúdo da pasta em um ZIP e envie esse ZIP).
-4. Aguarde o endereço público ser criado e abra esse endereço no celular.
+## Antes de alterar
 
-A publicação apenas disponibiliza o site na internet. Os dados ainda ficam guardados no navegador de cada aparelho; para compartilhar clientes, serviços e pagamentos entre aparelhos, será preciso conectar o Firebase.
+- Faça uma cópia da pasta antes de mudanças grandes.
+- Altere o HTML no `index.html`, o visual no `style.css` e as regras no `app.js`.
+- Evite apagar IDs e atributos `data-*` do HTML sem conferir o JavaScript: muitos deles conectam botões e telas às funções.
+- Depois de alterar o JavaScript, teste cadastro, edição, agendamento, pagamentos, estoque e navegação.
+
+- Aba Operadores: informe o nome, selecione uma máquina e registre horas ou consulte seu estoque. A escolha fica salva neste navegador e preenche os novos lançamentos. Não é login nem controle de permissões.
