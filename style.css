@@ -1830,3 +1830,41 @@ main, .view, .page-heading, .recent-panel, .profile-section  {
 .operator-actions { display:grid; gap:10px; }
 .operator-actions button { min-height:44px; }
 .operator-actions button:disabled { opacity:.45; cursor:not-allowed; }
+
+/* FINANCEIRO — abas por máquina, indicadores e histórico */
+.bottom-nav {grid-template-columns:repeat(7,minmax(0,1fr));padding-inline:3px;}
+.bottom-link small {font-size:clamp(8px,2.3vw,10px);white-space:nowrap;}
+.bottom-link span {font-size:22px;}
+.profit-tabs {display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px;}
+.profit-tab {flex:1 1 auto;min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:12px;background:#111a29;color:var(--muted);font-weight:700;}
+.profit-tab.is-selected {border-color:#54a2ff;background:#2878d426;color:#b9dbff;}
+.profit-period {margin-bottom:14px;}
+.profit-period-row {display:flex;gap:8px;align-items:stretch;}
+.profit-period-row input {flex:1;min-width:0;color-scheme:dark;}
+.profit-period-row button {min-height:44px;white-space:nowrap;}
+.profit-period-row button[aria-pressed="true"] {border-color:#54a2ff;color:#8fc6ff;}
+.profit-summary,.profit-list {display:grid;gap:10px;}
+.profit-hero {display:grid;gap:8px;padding:20px 16px;border:1px solid #2878d455;border-radius:18px;background:linear-gradient(145deg,#142942,#111927);}
+.profit-hero > strong {font-size:clamp(25px,7vw,36px);font-weight:800;overflow-wrap:anywhere;}
+.profit-hero small,.profit-muted {font-size:12px;color:var(--muted);line-height:1.5;}
+.profit-positive {color:#67e2a6!important;}.profit-negative {color:#ff8585!important;}
+.profit-metrics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+.profit-metric {display:grid;gap:5px;padding:12px;background:#111927;border:1px solid var(--line);border-radius:13px;overflow-wrap:anywhere;}
+.profit-metric small {font-size:10px;color:var(--muted);line-height:1.4;}
+.profit-metric b {font-size:16px;}
+.profit-explain {margin:12px 0 20px;color:var(--muted);font-size:12px;line-height:1.6;}
+.profit-entry {padding:14px;border-radius:15px;background:#111927;border:1px solid var(--line);}
+.profit-entry-head {display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding-bottom:12px;border-bottom:1px solid var(--line);}
+.profit-entry-head > div {display:grid;gap:4px;min-width:0;}
+.profit-entry-head small {color:var(--muted);font-size:11px;overflow-wrap:anywhere;}
+.profit-entry-head strong {font-size:17px;text-align:right;overflow-wrap:anywhere;}
+.profit-entry-details {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;margin:12px 0;font-size:12px;color:var(--muted);}
+.profit-entry-details b {color:var(--text);text-align:right;}
+.profit-entry-actions {display:flex;gap:8px;}.profit-entry-actions button {flex:1;min-height:40px;}
+.profit-preview {display:grid;gap:10px;background:#142238;border:1px solid #54a2ff55;padding:14px;border-radius:14px;font-size:13px;}
+.profit-preview > div {display:flex;justify-content:space-between;gap:10px;align-items:center;}
+.profit-preview-result {border-top:1px solid #ffffff22;padding-top:12px;}.profit-preview-result strong {font-size:20px;}
+#view-lucros .wide-button {margin-top:14px;}
+#modalFields .profit-explain {margin:0;}
+.machine-actions {flex-wrap:wrap;}
+@media(max-width:360px){.bottom-link span {font-size:19px;}.bottom-link small{font-size:8px;}.profit-metric{padding:10px;}.profit-metric b{font-size:14px;}}

@@ -40,3 +40,7 @@ Esta versão utiliza `localStorage` do navegador. Os dados ficam no aparelho e n
 - Depois de alterar o JavaScript, teste cadastro, edição, agendamento, pagamentos, estoque e navegação.
 
 - Aba Operadores: informe o nome, selecione uma máquina e registre horas ou consulte seu estoque. A escolha fica salva neste navegador e preenche os novos lançamentos. Não é login nem controle de permissões.
+
+## Lucros por máquina
+
+Acesse **Lucros** no menu inferior ou no cartão da máquina. Escolha CASE, Hyundai, Sany ou outra máquina cadastrada. Cada lançamento tem data, horas, valor da hora, litros e preço por litro de diesel e óleo, além de outros gastos opcionais. O resultado estimado é o faturamento bruto menos os custos registrados. É possível aproveitar as horas de um serviço atendido ou de um registro de horas existente (cópia dos dados, não sincronização automática). Evite lançar duas vezes as mesmas horas, inclusive se constarem em serviço e registro de horas distintos. O histórico permite edição, exclusão, filtro mensal e total acumulado. Lançamentos financeiros não alteram horímetro, estoque ou contas a receber. O resultado não equivale necessariamente a caixa recebido e só inclui despesas informadas. Os dados são locais e entram no backup JSON existente.

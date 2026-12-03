@@ -102,3 +102,9 @@ A função `clientForm` cria a ficha do cliente. Quando é um cadastro novo, ela
 
 - `view-operadores`, `renderOperators`, `operatorMachine` e `saveOperatorName`: seleção local do operador e máquina.
 - `hoursForm` e `jobForm`: usam a máquina e nome escolhidos como padrão nos novos registros.
+
+## Financeiro — lucros por máquina
+
+- `index.html`: tela `view-lucros`, acesso no menu inicial e inferior.
+- `app.js`: seção `13B. FINANCEIRO`, com `profitCalc`, `profitTotals`, `renderProfits`, `profitSources`, `profitForm`. Registros em `db.profitEntries`, preservando a chave de armazenamento anterior.
+- `style.css`: seção `FINANCEIRO — abas por máquina, indicadores e histórico`.

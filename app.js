@@ -22,7 +22,7 @@ const sanyDefaults = [
     { id: "sany-filter-7", name: "Filtro externo da cabine (ar-condicionado)", perChange: 1 }
 ].map(item => ({ machineId: "sany-03", quantity: 0, minQuantity: Math.max(1, item.perChange), notes: "", ...item }));
 const inventoryDefaults = [...hyundaiDefaults, ...sanyDefaults];
-const defaults = { clients: [], machines: machineDefaults, hours: [], maintenance: [], jobs: [], inventory: inventoryDefaults, profile: { name: "Seja bem-vindo!", operatorName: "", operatorMachineId: "" }, acknowledgedOil: [] };
+const defaults = { clients: [], machines: machineDefaults, hours: [], maintenance: [], jobs: [], profitEntries: [], inventory: inventoryDefaults, profile: { name: "Seja bem-vindo!", operatorName: "", operatorMachineId: "" }, acknowledgedOil: [] };
 // ============================================================================
 // 2. ARMAZENAMENTO LOCAL E MIGRAÇÃO DOS DADOS
 // ============================================================================
@@ -68,6 +68,7 @@ function load() {
                     });
                 } return j;
         });
+        data.profitEntries = Array.isArray(data.profitEntries) ? data.profitEntries : [];
         return data;
     }
     catch {
@@ -176,7 +177,7 @@ function saveOperatorName() {
 // 5. ATUALIZAÇÃO DAS TELAS
 // ============================================================================
 // Ponto central de atualização: redesenha todas as áreas da aplicação.
-function renderAll() { renderHome(); renderClients(); renderMachines(); renderInventory(); renderOperators(); renderHours(); renderMaintenance(); renderProfile(); checkOilAlerts(); }
+function renderAll() { renderHome(); renderClients(); renderMachines(); renderInventory(); renderOperators(); renderHours(); renderMaintenance(); renderProfile(); renderProfits(); checkOilAlerts(); }
 // ============================================================================
 // 6. TELA INICIAL E RESUMOS
 // ============================================================================
@@ -226,9 +227,10 @@ function latestJob(clientId) { return db.jobs.filter(j => j.clientId === clientI
 // ============================================================================
 // Desenha os cartões das máquinas e seus horímetros.
 function renderMachines() {
-    $("machinesList").innerHTML = db.machines.map(m => `<article class="machine-card"><div class="machine-head"><div class="machine-icon">🚜</div><div><h3>${esc(m.name)}</h3><p>${esc(m.code || "Sem código")} · ${esc(m.model || "Modelo não informado")}</p></div><span class="machine-badge">${esc(m.status || "Disponível")}</span></div><div class="machine-stats"><div class="machine-stat"><small>HORÍMETRO ATUAL</small><strong>${fmtHours(m.meter)}</strong></div><div class="machine-stat"><small>PRÓXIMA TROCA DE ÓLEO</small><strong>${fmtHours(num(m.lastOilAt) + num(m.oilInterval))}</strong></div></div><div class="machine-actions"><button class="small-action primary" data-edit-machine="${m.id}">Editar máquina</button><button class="small-action" data-machine-hours="${m.id}">＋ Lançar horas</button></div></article>`).join("") || `<div class="empty-state">Nenhuma máquina cadastrada.</div>`;
+    $("machinesList").innerHTML = db.machines.map(m => `<article class="machine-card"><div class="machine-head"><div class="machine-icon">🚜</div><div><h3>${esc(m.name)}</h3><p>${esc(m.code || "Sem código")} · ${esc(m.model || "Modelo não informado")}</p></div><span class="machine-badge">${esc(m.status || "Disponível")}</span></div><div class="machine-stats"><div class="machine-stat"><small>HORÍMETRO ATUAL</small><strong>${fmtHours(m.meter)}</strong></div><div class="machine-stat"><small>PRÓXIMA TROCA DE ÓLEO</small><strong>${fmtHours(num(m.lastOilAt) + num(m.oilInterval))}</strong></div></div><div class="machine-actions"><button class="small-action primary" data-edit-machine="${m.id}">Editar máquina</button><button class="small-action" data-machine-hours="${m.id}">＋ Lançar horas</button><button class="small-action" data-machine-profit="${esc(m.id)}">$ Lucros</button></div></article>`).join("") || `<div class="empty-state">Nenhuma máquina cadastrada.</div>`;
     document.querySelectorAll("[data-edit-machine]").forEach(b => b.onclick = () => machineForm(b.dataset.editMachine));
     document.querySelectorAll("[data-machine-hours]").forEach(b => b.onclick = () => hoursForm(b.dataset.machineHours));
+    document.querySelectorAll("[data-machine-profit]").forEach(b => b.onclick = () => { profitMachineId = b.dataset.machineProfit; go("lucros"); });
 }
 // ============================================================================
 // 9. HORAS TRABALHADAS E HORÍMETRO
@@ -531,6 +533,98 @@ function remove(collection, id, label) {
     if (!confirm(`Excluir este ${label}?`))
         return; db[collection] = db[collection].filter(x => x.id !== id); save(); notify(`${label[0].toUpperCase() + label.slice(1)} excluído.`);
 }
+
+// ============================================================================
+// 13B. FINANCEIRO — FATURAMENTO E RESULTADO ESTIMADO POR MÁQUINA
+// Os lançamentos são independentes de pagamentos e estoque. Uma origem vinculada
+// é uma cópia dos dados do serviço/hora no momento do lançamento, sem duplicação.
+// ============================================================================
+function profitLocalDate() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+let profitMachineId = db.profile.operatorMachineId || db.machines[0]?.id || "";
+let profitMonth = profitLocalDate().slice(0,7);
+const profitRound = v => Math.round((v + Number.EPSILON) * 100) / 100;
+const profitKeys = ["hours", "hourlyRate", "dieselLiters", "dieselPrice", "oilLiters", "oilPrice", "otherCosts"];
+function profitCalc(e) {
+    const revenue = profitRound(num(e.hours) * num(e.hourlyRate));
+    const diesel = profitRound(num(e.dieselLiters) * num(e.dieselPrice));
+    const oil = profitRound(num(e.oilLiters) * num(e.oilPrice));
+    const other = profitRound(num(e.otherCosts));
+    const costs = profitRound(diesel + oil + other);
+    return { revenue, diesel, oil, other, costs, result: profitRound(revenue-costs) };
+}
+function profitTotals(entries) {
+    const total = { revenue:0, diesel:0, oil:0, other:0, costs:0, result:0, hours:0, dieselLiters:0, oilLiters:0 };
+    entries.forEach(e => { const c = profitCalc(e); Object.keys(c).forEach(k => total[k] += c[k]); ["hours","dieselLiters","oilLiters"].forEach(k => total[k] += num(e[k])); });
+    Object.keys(total).forEach(k => total[k] = profitRound(total[k]));
+    return total;
+}
+function profitLiters(v) { return `${num(v).toLocaleString("pt-BR", {maximumFractionDigits:2})} L`; }
+function profitTone(v) { return v < 0 ? "profit-negative" : v > 0 ? "profit-positive" : ""; }
+function profitMachineEntries(id) { return db.profitEntries.filter(e => e.machineId === id); }
+function renderProfits() {
+    if (!machine(profitMachineId)) profitMachineId = db.machines[0]?.id || "";
+    $("profitMachines").innerHTML = db.machines.map(m => `<button type="button" class="profit-tab ${m.id === profitMachineId ? "is-selected" : ""}" data-profit-machine="${esc(m.id)}" aria-pressed="${m.id === profitMachineId}">🚜 ${esc(m.name)}</button>`).join("");
+    $("profitMachines").querySelectorAll("[data-profit-machine]").forEach(b => b.onclick = () => { profitMachineId = b.dataset.profitMachine; renderProfits(); });
+    $("profitMonth").value = profitMonth;
+    $("profitAllMonths").setAttribute("aria-pressed", String(!profitMonth));
+    $("addProfitBtn").disabled = !profitMachineId;
+    const entries = profitMachineEntries(profitMachineId).filter(e => !profitMonth || e.date?.startsWith(profitMonth)).sort((a,b) => b.date.localeCompare(a.date) || String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    const t = profitTotals(entries);
+    $("profitSummary").innerHTML = `<div class="profit-hero"><span class="section-kicker">${esc(machineLabel(profitMachineId))} · RESULTADO ESTIMADO</span><strong class="${profitTone(t.result)}">${money(t.result)}</strong><small>${fmtHours(t.hours)} trabalhadas · ${t.hours > 0 ? money(t.result / t.hours)+" de resultado por hora" : "Sem horas lançadas"}</small></div><div class="profit-metrics"><div class="profit-metric"><small>FATURAMENTO BRUTO</small><b>${money(t.revenue)}</b></div><div class="profit-metric"><small>DESPESAS TOTAIS</small><b>${money(t.costs)}</b></div><div class="profit-metric"><small>DIESEL · ${profitLiters(t.dieselLiters)}</small><b>${money(t.diesel)}</b><small>${t.hours > 0 ? profitLiters(t.dieselLiters/t.hours)+"/h" : "—"}</small></div><div class="profit-metric"><small>ÓLEO · ${profitLiters(t.oilLiters)}</small><b>${money(t.oil)}</b></div><div class="profit-metric"><small>OUTROS GASTOS</small><b>${money(t.other)}</b></div><div class="profit-metric"><small>CUSTO POR HORA</small><b>${t.hours > 0 ? money(t.costs/t.hours) : "—"}</b></div></div>`;
+    $("profitCount").textContent = `${entries.length} registro(s)`;
+    $("profitList").innerHTML = entries.length ? entries.map(e => { const c = profitCalc(e); return `<article class="profit-entry"><div class="profit-entry-head"><div><b>${dateBR(e.date)}</b><small>${esc(e.operator || "Operador não informado")} ${e.sourceLabel ? "· " + esc(e.sourceLabel) : ""}</small></div><strong class="${profitTone(c.result)}">${money(c.result)}</strong></div><div class="profit-entry-details"><span>${fmtHours(e.hours)} × ${money(e.hourlyRate)}</span><b>${money(c.revenue)}</b><span>Diesel: ${profitLiters(e.dieselLiters)} × ${money(e.dieselPrice)}</span><b>${money(c.diesel)}</b><span>Óleo: ${profitLiters(e.oilLiters)} × ${money(e.oilPrice)}</span><b>${money(c.oil)}</b><span>Outros gastos</span><b>${money(c.other)}</b></div>${e.notes ? `<p class="profit-muted">${esc(e.notes)}</p>` : ""}<div class="profit-entry-actions"><button class="small-action" data-profit-edit="${esc(e.id)}">Editar</button><button class="small-action danger-action" data-profit-delete="${esc(e.id)}">Excluir</button></div></article>`; }).join("") : `<div class="empty-state">Nenhum lançamento financeiro neste período.<br>Registre as horas e os gastos para calcular o lucro estimado.</div>`;
+    $("profitList").querySelectorAll("[data-profit-edit]").forEach(b => b.onclick = () => profitForm(b.dataset.profitEdit));
+    $("profitList").querySelectorAll("[data-profit-delete]").forEach(b => b.onclick = () => remove("profitEntries", b.dataset.profitDelete, "lançamento financeiro"));
+}
+// Selecionar serviço/registro existente evita redigitar as horas. Não inclui
+// automaticamente todas as horas, pois um serviço e um registro podem se sobrepor.
+function profitSources(machineId, editId) {
+    const used = new Set(db.profitEntries.filter(e => e.id !== editId).map(e => e.sourceId).filter(Boolean));
+    const entries = [
+        ...db.jobs.filter(j => j.machineId === machineId && j.status === "Atendido" && num(j.hours)>0).map(j => ({ value:"job:"+j.id, label:`Serviço: ${clientLabel(j)} · ${dateBR(j.endDate || j.date)} · ${fmtHours(j.hours)}`, date:j.endDate || j.date, hours:j.hours, hourlyRate:j.hourlyRate, operator:j.operator })),
+        ...db.hours.filter(h => h.machineId === machineId && num(h.hours)>0).map(h => ({ value:"hours:"+h.id, label:`Horas: ${client(h.clientId)?.name || "Cliente"} · ${dateBR(h.date)} · ${fmtHours(h.hours)}`, date:h.date, hours:h.hours, operator:h.operator }))
+    ];
+    return entries.filter(e => !used.has(e.value));
+}
+function profitForm(editId = null) {
+    const old = db.profitEntries.find(e => e.id === editId);
+    const machineId = old?.machineId || profitMachineId;
+    if (!machine(machineId)) return;
+    const previous = [...profitMachineEntries(machineId)].sort((a,b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")))[0];
+    const sources = profitSources(machineId,editId);
+    if (old?.sourceId && !sources.some(s => s.value === old.sourceId)) sources.push({value:old.sourceId,label:old.sourceLabel || "Registro original",date:old.date,hours:old.hours,hourlyRate:old.hourlyRate,operator:old.operator});
+    const req = {required:true,min:0,step:"0.01"};
+    const markup = `<div class="field full"><div class="profit-explain">Máquina: <b>${esc(machineLabel(machineId))}</b>. Escolha um registro existente ou informe as horas manualmente. Não lance as mesmas horas duas vezes.</div></div>` +
+        field("sourceId","Usar horas já registradas (opcional)","select",{full:true,items:[{value:"",label:"Lançamento manual"},...sources]}) +
+        field("date","Data do lançamento","date",{required:true}) + field("operator","Operador","text") +
+        field("hours","Horas trabalhadas (h)","number",req) + field("hourlyRate","Valor cobrado por hora (R$)","number",req) +
+        field("dieselLiters","Diesel gasto (litros)","number",req) + field("dieselPrice","Preço do diesel por litro (R$)","number",req) +
+        field("oilLiters","Óleo gasto (litros)","number",req) + field("oilPrice","Preço do óleo por litro (R$)","number",req) +
+        field("otherCosts","Outros gastos (R$)","number",{min:0,step:"0.01"}) + field("notes","Observações","textarea",{full:true}) +
+        `<div class="field full"><label>Resultado do lançamento</label><div id="profitPreview" class="profit-preview" aria-live="polite"></div></div>`;
+    const record = old || {date:profitLocalDate(),operator:db.profile.operatorName || "",sourceId:"",hours:"",hourlyRate:previous?.hourlyRate ?? "",dieselLiters:0,dieselPrice:previous?.dieselPrice ?? 0,oilLiters:0,oilPrice:previous?.oilPrice ?? 0,otherCosts:0};
+    openForm(old ? "Editar lançamento" : `Novo lançamento · ${machineLabel(machineId)}`,markup,record,obj => {
+        const values = Object.fromEntries(profitKeys.map(k => [k,Number(obj[k] || 0)]));
+        if (!obj.date || profitKeys.some(k => !Number.isFinite(values[k]) || values[k]<0) || (values.dieselLiters>0 && values.dieselPrice<=0) || (values.oilLiters>0 && values.oilPrice<=0)) { notify("Confira os valores e informe o preço por litro dos produtos consumidos."); return false; }
+        if (obj.sourceId && db.profitEntries.some(e => e.sourceId === obj.sourceId && e.id !== editId)) { notify("Este registro já foi lançado no financeiro."); return false; }
+        const item = {id:old?.id || uid(),machineId,date:obj.date,operator:obj.operator.trim(),sourceId:obj.sourceId,sourceLabel:sources.find(s => s.value === obj.sourceId)?.label || "",notes:obj.notes.trim(),createdAt:old?.createdAt || new Date().toISOString(),...values};
+        if (old) db.profitEntries = db.profitEntries.map(e => e.id === old.id ? item : e); else db.profitEntries.push(item);
+        if (profitMonth && !item.date.startsWith(profitMonth)) profitMonth = item.date.slice(0,7);
+        notify("Lançamento financeiro salvo."); return true;
+    });
+    const form = $("modalForm"), el = k => form.elements.namedItem(k);
+    const update = () => { const c = profitCalc(Object.fromEntries(profitKeys.map(k => [k,el(k).value]))); $("profitPreview").innerHTML = `<div><span>Faturamento bruto</span><b>${money(c.revenue)}</b></div><div><span>Diesel</span><b>${money(c.diesel)}</b></div><div><span>Óleo</span><b>${money(c.oil)}</b></div><div><span>Outros gastos</span><b>${money(c.other)}</b></div><div><span>Despesas totais</span><b>${money(c.costs)}</b></div><div class="profit-preview-result"><span>Resultado estimado</span><strong class="${profitTone(c.result)}">${money(c.result)}</strong></div>`; };
+    profitKeys.forEach(k => el(k).addEventListener("input",update));
+    el("sourceId").addEventListener("change",() => { const source = sources.find(s => s.value === el("sourceId").value); if (!source) return; el("hours").value = source.hours; if (source.date) el("date").value = source.date; if (source.hourlyRate !== undefined) el("hourlyRate").value = source.hourlyRate; if (source.operator) el("operator").value = source.operator; update(); });
+    update();
+}
+$("profitMonth").onchange = () => { profitMonth = $("profitMonth").value; renderProfits(); };
+$("profitAllMonths").onclick = () => { profitMonth = ""; renderProfits(); };
+$("addProfitBtn").onclick = () => profitForm();
+
 // ============================================================================
 // 14. EVENTOS E INICIALIZAÇÃO
 // ============================================================================

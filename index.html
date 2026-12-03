@@ -180,6 +180,9 @@
         &rsaquo;
        </span>
       </button>
+      <button class="menu-card" data-go="lucros">
+       <span class="menu-icon">$</span><span class="menu-text"><b>Lucros por máquina</b><small>Faturamento, diesel, óleo e resultado</small></span><span class="chevron">&rsaquo;</span>
+      </button>
       <button class="menu-card" data-go="perfil">
        <span class="menu-icon">
         ♙
@@ -342,6 +345,17 @@
       <div class="operator-actions"><button class="primary-button" id="operatorHours">Registrar horas</button><button class="small-action" id="operatorInventory">Consultar estoque</button></div>
      </div>
     </section>
+    <!-- FINANCEIRO — LUCROS SEPARADOS POR MÁQUINA -->
+    <section class="view hidden" id="view-lucros">
+     <div class="page-heading"><span class="section-kicker">CONTROLE FINANCEIRO</span><h1>Lucros por máquina</h1><p>Selecione a máquina e acompanhe quanto ela faturou e gastou.</p></div>
+     <div id="profitMachines" class="profit-tabs" role="group" aria-label="Escolha a máquina"></div>
+     <div class="profit-period field"><label for="profitMonth">Mês de referência</label><div class="profit-period-row"><input type="month" id="profitMonth"><button type="button" class="small-action" id="profitAllMonths">Todo período</button></div></div>
+     <div id="profitSummary" class="profit-summary" aria-live="polite"></div>
+     <button class="primary-button wide-button" id="addProfitBtn">＋ Lançar faturamento e gastos</button>
+     <div class="profit-explain">Resultado estimado = horas × valor da hora − diesel − óleo − outros gastos informados. Não representa necessariamente dinheiro já recebido.</div>
+     <div class="section-title"><div><span class="section-kicker">HISTÓRICO FINANCEIRO</span><h2>Lançamentos</h2></div><span id="profitCount" class="profit-muted"></span></div>
+     <div id="profitList" class="profit-list"></div>
+    </section>
     <!-- TELA 5 — HORAS TRABALHADAS -->
     <section class="view hidden" id="view-horas">
      <div class="page-heading">
@@ -473,6 +487,7 @@
      </small>
     </button>
     <button class="bottom-link" data-go="operadores"><span>👷</span><small>Operadores</small></button>
+    <button class="bottom-link" data-go="lucros"><span>$</span><small>Lucros</small></button>
     <button class="bottom-link" data-go="perfil">
      <span>
       ♙
